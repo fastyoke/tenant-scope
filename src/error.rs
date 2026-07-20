@@ -16,6 +16,8 @@ pub enum TenantScopeError {
     /// A scoped `INSERT`/`UPDATE` tried to set the tenant column itself.
     /// The scope is the sole authority on that column's value.
     ReservedTenantColumn(String),
+    /// A batch `INSERT` row has a different column set than the first row.
+    InconsistentBatchColumns(String),
     /// An error surfaced by the underlying sqlx execution.
     Sqlx(sqlx::Error),
 }
@@ -33,6 +35,11 @@ impl std::fmt::Display for TenantScopeError {
                 f,
                 "column {c:?} is the tenant column and is owned by the scope; \
                  do not set it explicitly"
+            ),
+            Self::InconsistentBatchColumns(c) => write!(
+                f,
+                "batch INSERT row has an inconsistent column set (offending column {c:?}); \
+                 every row must set the same columns as the first row"
             ),
             Self::Sqlx(e) => write!(f, "sqlx error: {e}"),
         }

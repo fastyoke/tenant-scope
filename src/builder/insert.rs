@@ -83,7 +83,7 @@ impl Insert {
 
         if let Some((tcol, _)) = tenant {
             for row in &rows {
-                if row.iter().any(|(c, _)| c == tcol) {
+                if row.iter().any(|(c, _)| c.eq_ignore_ascii_case(tcol)) {
                     return Err(TenantScopeError::ReservedTenantColumn(tcol.to_string()));
                 }
             }
@@ -93,11 +93,23 @@ impl Insert {
             validate_ident(c)?;
         }
 
+        if let Some((tcol, _)) = tenant {
+            validate_ident(tcol)?;
+        }
+
+        // Canonical column order/set, taken from the first row. Every other
+        // row's values are bound by looking up each name in `data_cols` —
+        // NOT by that row's own iteration order — so a row that lists the
+        // same columns in a different order still binds correctly, and a
+        // row with a mismatched column set is rejected instead of silently
+        // corrupting the insert.
+        let data_cols: Vec<&str> = rows[0].iter().map(|(c, _)| c.as_str()).collect();
+
         let mut col_names: Vec<&str> = Vec::new();
         if let Some((tcol, _)) = tenant {
             col_names.push(tcol);
         }
-        col_names.extend(rows[0].iter().map(|(c, _)| c.as_str()));
+        col_names.extend(data_cols.iter().copied());
 
         let mut qb = sqlx::QueryBuilder::<DB>::new("INSERT INTO ");
         let mut binds: Vec<SqlValue> = Vec::new();
@@ -110,6 +122,24 @@ impl Insert {
             if i > 0 {
                 qb.push(", ");
             }
+
+            if row.len() != data_cols.len() {
+                let offending = row
+                    .iter()
+                    .map(|(c, _)| c.as_str())
+                    .find(|c| !data_cols.iter().any(|dc| dc == c))
+                    .map(|s| s.to_string())
+                    .or_else(|| {
+                        data_cols
+                            .iter()
+                            .copied()
+                            .find(|dc| !row.iter().any(|(rc, _)| rc.as_str() == *dc))
+                            .map(|s| s.to_string())
+                    })
+                    .unwrap_or_else(|| data_cols[0].to_string());
+                return Err(TenantScopeError::InconsistentBatchColumns(offending));
+            }
+
             qb.push("(");
             let mut first = true;
             if let Some((_, tval)) = tenant {
@@ -117,7 +147,10 @@ impl Insert {
                 binds.push(tval.clone());
                 first = false;
             }
-            for (_, v) in row {
+            for col in &data_cols {
+                let Some((_, v)) = row.iter().find(|(c, _)| c.as_str() == *col) else {
+                    return Err(TenantScopeError::InconsistentBatchColumns((*col).to_string()));
+                };
                 if !first {
                     qb.push(", ");
                 }
@@ -250,5 +283,64 @@ mod tests {
             .await
             .unwrap();
         assert_eq!(n, 2);
+    }
+
+    #[tokio::test]
+    async fn setting_tenant_column_case_variant_is_rejected() {
+        let p = pool().await;
+        let err = TenantScope::new(7_i64)
+            .insert("jobs")
+            .set("TENANT_ID", 9_i64)
+            .set("id", 1_i64)
+            .execute::<sqlx::Sqlite>(&p)
+            .await;
+        assert!(matches!(err, Err(crate::TenantScopeError::ReservedTenantColumn(_))));
+    }
+
+    #[tokio::test]
+    async fn unvalidated_tenant_column_is_rejected() {
+        let p = pool().await;
+        let err = TenantScope::with_column("tenant_id, id) VALUES (1,1) --", 5_i64)
+            .insert("jobs")
+            .set("state", "x")
+            .execute::<sqlx::Sqlite>(&p)
+            .await;
+        assert!(matches!(err, Err(crate::TenantScopeError::InvalidIdentifier(_))));
+    }
+
+    #[tokio::test]
+    async fn batch_rows_bind_by_column_name_not_position() {
+        let p = pool().await;
+        // Second row lists columns in the OPPOSITE order; values must still
+        // land in the right columns.
+        TenantScope::new(7_i64)
+            .insert("jobs")
+            .rows([
+                vec![("id", 1_i64.into()), ("state", "open".into())],
+                vec![("state", "shut".into()), ("id", 2_i64.into())],
+            ])
+            .execute::<sqlx::Sqlite>(&p)
+            .await
+            .unwrap();
+        let s1: String = sqlx::query_scalar("SELECT state FROM jobs WHERE id=1 AND tenant_id=7")
+            .fetch_one(&p).await.unwrap();
+        let s2: String = sqlx::query_scalar("SELECT state FROM jobs WHERE id=2 AND tenant_id=7")
+            .fetch_one(&p).await.unwrap();
+        assert_eq!(s1, "open");
+        assert_eq!(s2, "shut");
+    }
+
+    #[tokio::test]
+    async fn batch_rows_with_mismatched_columns_are_rejected() {
+        let p = pool().await;
+        let err = TenantScope::new(7_i64)
+            .insert("jobs")
+            .rows([
+                vec![("id", 1_i64.into()), ("state", "open".into())],
+                vec![("id", 2_i64.into())], // missing "state"
+            ])
+            .execute::<sqlx::Sqlite>(&p)
+            .await;
+        assert!(matches!(err, Err(crate::TenantScopeError::InconsistentBatchColumns(_))));
     }
 }

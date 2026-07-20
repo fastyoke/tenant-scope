@@ -63,7 +63,7 @@ impl Update {
 
         match &self.scope {
             Scope::Scoped { column, .. } => {
-                if self.sets.iter().any(|(c, _)| c == column) {
+                if self.sets.iter().any(|(c, _)| c.eq_ignore_ascii_case(column)) {
                     return Err(TenantScopeError::ReservedTenantColumn(column.clone()));
                 }
             }
@@ -193,6 +193,20 @@ mod tests {
         let err = TenantScope::new(1_i64)
             .update("jobs")
             .set("tenant_id", 2_i64)
+            .execute::<sqlx::Sqlite>(&p)
+            .await;
+        assert!(matches!(
+            err,
+            Err(crate::TenantScopeError::ReservedTenantColumn(_))
+        ));
+    }
+
+    #[tokio::test]
+    async fn setting_tenant_column_case_variant_is_rejected() {
+        let p = seeded().await;
+        let err = TenantScope::new(1_i64)
+            .update("jobs")
+            .set("TENANT_ID", 2_i64)
             .execute::<sqlx::Sqlite>(&p)
             .await;
         assert!(matches!(
