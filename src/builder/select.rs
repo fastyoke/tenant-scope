@@ -400,6 +400,29 @@ mod tests {
         assert_eq!(n, 2);
     }
 
+    #[test]
+    fn renders_expected_sql() {
+        let (sql, _binds) = TenantScope::new(1_i64)
+            .select("jobs")
+            .columns(["id", "state"])
+            .filter(col("state").eq("open"))
+            .lower::<sqlx::Sqlite>()
+            .unwrap();
+        assert_eq!(sql, "SELECT id, state FROM jobs WHERE tenant_id = ? AND state = ?");
+    }
+
+    #[cfg(feature = "escape-hatch")]
+    #[test]
+    fn unscoped_renders_no_tenant_predicate() {
+        let (sql, _binds) = TenantScope::unscoped_cross_tenant()
+            .select("jobs")
+            .columns(["id"])
+            .filter(col("state").eq("open"))
+            .lower::<sqlx::Sqlite>()
+            .unwrap();
+        assert_eq!(sql, "SELECT id FROM jobs WHERE state = ?");
+    }
+
     #[tokio::test]
     async fn invalid_table_is_rejected() {
         let pool = SqlitePoolOptions::new().connect("sqlite::memory:").await.unwrap();

@@ -164,6 +164,17 @@ mod tests {
         p
     }
 
+    #[test]
+    fn renders_expected_sql() {
+        let (sql, _binds) = TenantScope::new(7_i64)
+            .insert("jobs")
+            .set("id", 1_i64)
+            .set("state", "open")
+            .lower::<sqlx::Sqlite>()
+            .unwrap();
+        assert_eq!(sql, "INSERT INTO jobs (tenant_id, id, state) VALUES (?, ?, ?)");
+    }
+
     #[tokio::test]
     async fn insert_stamps_tenant_value() {
         let p = pool().await;

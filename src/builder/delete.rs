@@ -25,6 +25,34 @@ impl Delete {
         self
     }
 
+    /// Lower into an owned SQL string (with dialect-correct placeholders)
+    /// plus the ordered list of values to bind against it. See
+    /// `Select::lower` for why this doesn't use `QueryBuilder::build*`
+    /// directly.
+    fn lower<DB>(&self) -> Result<(String, Vec<SqlValue>), TenantScopeError>
+    where
+        DB: sqlx::Database,
+        for<'a> i64: sqlx::Encode<'a, DB> + sqlx::Type<DB>,
+        for<'a> f64: sqlx::Encode<'a, DB> + sqlx::Type<DB>,
+        for<'a> bool: sqlx::Encode<'a, DB> + sqlx::Type<DB>,
+        for<'a> String: sqlx::Encode<'a, DB> + sqlx::Type<DB>,
+        for<'a> Vec<u8>: sqlx::Encode<'a, DB> + sqlx::Type<DB>,
+        for<'a> Option<i64>: sqlx::Encode<'a, DB> + sqlx::Type<DB>,
+        for<'a> <DB as sqlx::Database>::Arguments<'a>: Default,
+    {
+        if self.table.is_empty() {
+            return Err(TenantScopeError::EmptyTable);
+        }
+        validate_ident(&self.table)?;
+
+        let mut qb = sqlx::QueryBuilder::<DB>::new("DELETE FROM ");
+        let mut binds: Vec<SqlValue> = Vec::new();
+        qb.push(&self.table);
+        push_where(&mut qb, &mut binds, &self.scope, &self.filters)?;
+
+        Ok((qb.into_sql(), binds))
+    }
+
     /// Execute the `DELETE`.
     pub async fn execute<'e, DB>(
         self,
@@ -40,17 +68,7 @@ impl Delete {
         for<'a> Option<i64>: sqlx::Encode<'a, DB> + sqlx::Type<DB>,
         for<'a> <DB as sqlx::Database>::Arguments<'a>: Default + sqlx::IntoArguments<'a, DB>,
     {
-        if self.table.is_empty() {
-            return Err(TenantScopeError::EmptyTable);
-        }
-        validate_ident(&self.table)?;
-
-        let mut qb = sqlx::QueryBuilder::<DB>::new("DELETE FROM ");
-        let mut binds: Vec<SqlValue> = Vec::new();
-        qb.push(&self.table);
-        push_where(&mut qb, &mut binds, &self.scope, &self.filters)?;
-        let sql = qb.into_sql();
-
+        let (sql, binds) = self.lower::<DB>()?;
         let mut query = sqlx::query::<DB>(&sql);
         for v in binds {
             query = bind_query(query, v);
@@ -73,6 +91,16 @@ mod tests {
         sqlx::query("INSERT INTO jobs VALUES (1,10),(2,10)")
             .execute(&p).await.unwrap();
         p
+    }
+
+    #[test]
+    fn renders_expected_sql() {
+        let (sql, _binds) = TenantScope::new(1_i64)
+            .delete("jobs")
+            .filter(col("id").eq(10_i64))
+            .lower::<sqlx::Sqlite>()
+            .unwrap();
+        assert_eq!(sql, "DELETE FROM jobs WHERE tenant_id = ? AND id = ?");
     }
 
     #[tokio::test]

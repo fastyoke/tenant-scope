@@ -128,6 +128,17 @@ mod tests {
         p
     }
 
+    #[test]
+    fn renders_expected_sql() {
+        let (sql, _binds) = TenantScope::new(1_i64)
+            .update("jobs")
+            .set("state", "closed")
+            .filter(col("id").eq(10_i64))
+            .lower::<sqlx::Sqlite>()
+            .unwrap();
+        assert_eq!(sql, "UPDATE jobs SET state = ? WHERE tenant_id = ? AND id = ?");
+    }
+
     #[tokio::test]
     async fn update_only_touches_scoped_tenant() {
         let p = seeded().await;
