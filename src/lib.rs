@@ -145,6 +145,6 @@ mod builder;
 // TODO(next tasks): uncomment each as its type lands.
 pub use error::TenantScopeError;
 pub use order::Order;
-// pub use predicate::{col, or, Column, Predicate};
+pub use predicate::{col, or, Column, Predicate};
 // pub use scope::TenantScope;
 pub use value::SqlValue;
