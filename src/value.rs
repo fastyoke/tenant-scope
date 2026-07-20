@@ -150,6 +150,31 @@ where
     }
 }
 
+/// Bind a `SqlValue` onto a `Query` (no row type), for INSERT/UPDATE/DELETE
+/// execution. Sibling of [`bind_query_as`]; same rationale.
+pub(crate) fn bind_query<'q, DB>(
+    query: sqlx::query::Query<'q, DB, <DB as sqlx::Database>::Arguments<'q>>,
+    value: SqlValue,
+) -> sqlx::query::Query<'q, DB, <DB as sqlx::Database>::Arguments<'q>>
+where
+    DB: sqlx::Database,
+    i64: sqlx::Encode<'q, DB> + sqlx::Type<DB>,
+    f64: sqlx::Encode<'q, DB> + sqlx::Type<DB>,
+    bool: sqlx::Encode<'q, DB> + sqlx::Type<DB>,
+    String: sqlx::Encode<'q, DB> + sqlx::Type<DB>,
+    Vec<u8>: sqlx::Encode<'q, DB> + sqlx::Type<DB>,
+    Option<i64>: sqlx::Encode<'q, DB> + sqlx::Type<DB>,
+{
+    match value {
+        SqlValue::Null => query.bind(None::<i64>),
+        SqlValue::Bool(b) => query.bind(b),
+        SqlValue::Int(i) => query.bind(i),
+        SqlValue::Float(f) => query.bind(f),
+        SqlValue::Text(s) => query.bind(s),
+        SqlValue::Bytes(b) => query.bind(b),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
