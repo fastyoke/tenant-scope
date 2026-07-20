@@ -1,0 +1,16 @@
+error[E0599]: no function or associated item named `unscoped_cross_tenant` found for struct `TenantScope` in the current scope
+ --> tests/ui/escape_hatch_disabled.rs:3:40
+  |
+3 |     let _ = tenant_scope::TenantScope::unscoped_cross_tenant();
+  |                                        ^^^^^^^^^^^^^^^^^^^^^ function or associated item not found in `TenantScope`
+  |
+note: if you're trying to build a new `TenantScope` consider using one of the following associated functions:
+      TenantScope::new
+      TenantScope::with_column
+ --> src/scope.rs
+  |
+  |     pub fn new(value: impl Into<SqlValue>) -> Self {
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+...
+  |     pub fn with_column(column: impl Into<String>, value: impl Into<SqlValue>) -> Self {
+  |     ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
