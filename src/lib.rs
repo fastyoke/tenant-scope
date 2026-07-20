@@ -147,4 +147,4 @@ pub use error::TenantScopeError;
 // pub use order::Order;
 // pub use predicate::{col, or, Column, Predicate};
 // pub use scope::TenantScope;
-// pub use value::SqlValue;
+pub use value::SqlValue;
