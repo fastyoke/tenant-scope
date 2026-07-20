@@ -1,0 +1,29 @@
+[package]
+name = "tenant-scope"
+version = "0.1.0"
+edition = "2021"
+rust-version = "1.75"
+license = "MIT"
+description = "Tenant-scoped query building for sqlx — you cannot accidentally write a cross-tenant data leak."
+repository = "https://github.com/fastyoke/tenant-scope"
+keywords = ["sqlx", "multi-tenant", "sql", "database", "security"]
+categories = ["database"]
+readme = "README.md"
+
+[dependencies]
+sqlx = { version = "0.8", default-features = false }
+
+[dev-dependencies]
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "sqlite"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread"] }
+trybuild = "1"
+
+[features]
+default = ["escape-hatch"]
+escape-hatch = []
+sqlite = ["sqlx/sqlite"]
+postgres = ["sqlx/postgres"]
+mysql = ["sqlx/mysql"]
+
+[package.metadata.docs.rs]
+features = ["sqlite", "postgres", "mysql"]

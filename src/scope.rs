@@ -1,0 +1,1 @@
+//! Tenant scope entry points.

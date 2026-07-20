@@ -128,3 +128,23 @@
 //! subqueries, `GROUP BY`, and window functions are intentionally out of
 //! scope — use the escape hatch or raw sqlx for those.
 #![forbid(unsafe_code)]
+
+#[cfg(not(any(feature = "sqlite", feature = "postgres", feature = "mysql")))]
+compile_error!(
+    "tenant-scope requires at least one backend feature: `sqlite`, `postgres`, or `mysql`."
+);
+
+mod error;
+mod ident;
+mod order;
+mod predicate;
+mod scope;
+mod value;
+mod builder;
+
+// TODO(next tasks): uncomment each as its type lands.
+// pub use error::TenantScopeError;
+// pub use order::Order;
+// pub use predicate::{col, or, Column, Predicate};
+// pub use scope::TenantScope;
+// pub use value::SqlValue;

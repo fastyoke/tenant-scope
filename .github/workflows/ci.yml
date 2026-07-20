@@ -1,0 +1,26 @@
+name: CI
+on:
+  push: { branches: [master] }
+  pull_request:
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        backend: [sqlite, postgres, mysql]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { components: rustfmt, clippy }
+      - name: fmt
+        run: cargo fmt --check
+      - name: clippy
+        run: cargo clippy --no-default-features --features ${{ matrix.backend }} --all-targets -- -D warnings
+      - name: test
+        run: cargo test --no-default-features --features ${{ matrix.backend }}
+  publish-dry-run:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo publish --dry-run --no-default-features --features sqlite
