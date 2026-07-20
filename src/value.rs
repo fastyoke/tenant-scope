@@ -108,6 +108,48 @@ where
     }
 }
 
+/// Bind a `SqlValue` onto a `QueryAs`, for actual execution.
+///
+/// `push_value` above writes into a *throwaway* `QueryBuilder<DB>` solely to
+/// render dialect-correct placeholder text (`?` vs `$1`) into an owned SQL
+/// string; that `QueryBuilder` is discarded via `.into_sql()` and never
+/// executed. Real binding happens here, against a `QueryAs` built from that
+/// owned SQL string via `sqlx::query_as::<DB, T>(&sql)`.
+///
+/// This split exists because `QueryBuilder<'args, DB>::build_query_as` ties
+/// its returned `QueryAs`'s borrow to the *exact* `'args` lifetime on the
+/// builder (via the associated `DB::Arguments<'args>` type, which is
+/// effectively invariant for a *generic* `DB`). That makes it impossible to
+/// hold a `QueryBuilder` across an `.await` in a function generic over `DB`
+/// — the borrow checker rejects it even though the equivalent code
+/// monomorphized for a concrete `DB` (e.g. `sqlx::Sqlite`) compiles fine.
+/// Building the SQL text, then binding independently via owned `SqlValue`s
+/// against a fresh `sqlx::query_as::<DB, T>(&sql)`, sidesteps the borrow
+/// entirely: `Query`/`QueryAs`'s own `'q` is tied to the owned `&sql`
+/// reference, not to a builder that must outlive the `.await`.
+pub(crate) fn bind_query_as<'q, DB, O>(
+    query: sqlx::query::QueryAs<'q, DB, O, <DB as sqlx::Database>::Arguments<'q>>,
+    value: SqlValue,
+) -> sqlx::query::QueryAs<'q, DB, O, <DB as sqlx::Database>::Arguments<'q>>
+where
+    DB: sqlx::Database,
+    i64: sqlx::Encode<'q, DB> + sqlx::Type<DB>,
+    f64: sqlx::Encode<'q, DB> + sqlx::Type<DB>,
+    bool: sqlx::Encode<'q, DB> + sqlx::Type<DB>,
+    String: sqlx::Encode<'q, DB> + sqlx::Type<DB>,
+    Vec<u8>: sqlx::Encode<'q, DB> + sqlx::Type<DB>,
+    Option<i64>: sqlx::Encode<'q, DB> + sqlx::Type<DB>,
+{
+    match value {
+        SqlValue::Null => query.bind(None::<i64>),
+        SqlValue::Bool(b) => query.bind(b),
+        SqlValue::Int(i) => query.bind(i),
+        SqlValue::Float(f) => query.bind(f),
+        SqlValue::Text(s) => query.bind(s),
+        SqlValue::Bytes(b) => query.bind(b),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
