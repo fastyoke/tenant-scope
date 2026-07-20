@@ -135,7 +135,11 @@ mod tests {
     fn comparison_ops_capture_column_and_value() {
         let p = col("state").eq("open");
         match p {
-            Predicate::Leaf { column, op, operands } => {
+            Predicate::Leaf {
+                column,
+                op,
+                operands,
+            } => {
                 assert_eq!(column, "state");
                 assert_eq!(op, Op::Eq);
                 assert_eq!(operands, vec![SqlValue::Text("open".into())]);

@@ -15,7 +15,12 @@ pub struct Insert {
 
 impl Insert {
     pub(crate) fn new(scope: Scope, table: String) -> Self {
-        Self { scope, table, rows: Vec::new(), current: Vec::new() }
+        Self {
+            scope,
+            table,
+            rows: Vec::new(),
+            current: Vec::new(),
+        }
     }
 
     /// Set a column on the "current" (single) row being built. Combine with
@@ -158,9 +163,14 @@ mod tests {
     use sqlx::Row;
 
     async fn pool() -> sqlx::SqlitePool {
-        let p = SqlitePoolOptions::new().connect("sqlite::memory:").await.unwrap();
+        let p = SqlitePoolOptions::new()
+            .connect("sqlite::memory:")
+            .await
+            .unwrap();
         sqlx::query("CREATE TABLE jobs (tenant_id INTEGER, id INTEGER, state TEXT)")
-            .execute(&p).await.unwrap();
+            .execute(&p)
+            .await
+            .unwrap();
         p
     }
 
@@ -172,7 +182,10 @@ mod tests {
             .set("state", "open")
             .lower::<sqlx::Sqlite>()
             .unwrap();
-        assert_eq!(sql, "INSERT INTO jobs (tenant_id, id, state) VALUES (?, ?, ?)");
+        assert_eq!(
+            sql,
+            "INSERT INTO jobs (tenant_id, id, state) VALUES (?, ?, ?)"
+        );
     }
 
     #[tokio::test]
@@ -187,7 +200,9 @@ mod tests {
             .unwrap();
 
         let row = sqlx::query("SELECT tenant_id, id, state FROM jobs")
-            .fetch_one(&p).await.unwrap();
+            .fetch_one(&p)
+            .await
+            .unwrap();
         assert_eq!(row.get::<i64, _>("tenant_id"), 7);
         assert_eq!(row.get::<i64, _>("id"), 1);
         assert_eq!(row.get::<String, _>("state"), "open");
@@ -202,13 +217,19 @@ mod tests {
             .set("id", 1_i64)
             .execute::<sqlx::Sqlite>(&p)
             .await;
-        assert!(matches!(err, Err(crate::TenantScopeError::ReservedTenantColumn(_))));
+        assert!(matches!(
+            err,
+            Err(crate::TenantScopeError::ReservedTenantColumn(_))
+        ));
     }
 
     #[tokio::test]
     async fn empty_insert_is_rejected() {
         let p = pool().await;
-        let err = TenantScope::new(7_i64).insert("jobs").execute::<sqlx::Sqlite>(&p).await;
+        let err = TenantScope::new(7_i64)
+            .insert("jobs")
+            .execute::<sqlx::Sqlite>(&p)
+            .await;
         assert!(matches!(err, Err(crate::TenantScopeError::NoColumns)));
     }
 
@@ -225,7 +246,9 @@ mod tests {
             .await
             .unwrap();
         let n: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM jobs WHERE tenant_id = 7")
-            .fetch_one(&p).await.unwrap();
+            .fetch_one(&p)
+            .await
+            .unwrap();
         assert_eq!(n, 2);
     }
 }

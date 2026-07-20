@@ -21,7 +21,10 @@ impl TenantScope {
     /// New scope with an explicit tenant column name (e.g. `"org_id"`).
     pub fn with_column(column: impl Into<String>, value: impl Into<SqlValue>) -> Self {
         Self {
-            scope: Scope::Scoped { column: column.into(), value: value.into() },
+            scope: Scope::Scoped {
+                column: column.into(),
+                value: value.into(),
+            },
         }
     }
 
@@ -30,7 +33,9 @@ impl TenantScope {
     /// cross-tenant call site — the living allowlist.
     #[cfg(feature = "escape-hatch")]
     pub fn unscoped_cross_tenant() -> Self {
-        Self { scope: Scope::Unscoped }
+        Self {
+            scope: Scope::Unscoped,
+        }
     }
 
     /// The tenant column name (or `"tenant_id"` fallback for the unscoped

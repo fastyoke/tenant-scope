@@ -6,14 +6,23 @@ use tenant_scope::{col, Order, TenantScope};
 
 #[tokio::test]
 async fn select_orders_and_limits() {
-    let pool = SqlitePoolOptions::new().connect("sqlite::memory:").await.unwrap();
+    let pool = SqlitePoolOptions::new()
+        .connect("sqlite::memory:")
+        .await
+        .unwrap();
     sqlx::query("CREATE TABLE t (tenant_id INTEGER, id INTEGER)")
-        .execute(&pool).await.unwrap();
+        .execute(&pool)
+        .await
+        .unwrap();
     sqlx::query("INSERT INTO t VALUES (1,3),(1,1),(1,2),(2,9)")
-        .execute(&pool).await.unwrap();
+        .execute(&pool)
+        .await
+        .unwrap();
 
     #[derive(sqlx::FromRow)]
-    struct Rec { id: i64 }
+    struct Rec {
+        id: i64,
+    }
 
     let rows: Vec<Rec> = TenantScope::new(1_i64)
         .select("t")
@@ -29,11 +38,18 @@ async fn select_orders_and_limits() {
 
 #[tokio::test]
 async fn in_list_and_or() {
-    let pool = SqlitePoolOptions::new().connect("sqlite::memory:").await.unwrap();
+    let pool = SqlitePoolOptions::new()
+        .connect("sqlite::memory:")
+        .await
+        .unwrap();
     sqlx::query("CREATE TABLE t (tenant_id INTEGER, id INTEGER, kind TEXT)")
-        .execute(&pool).await.unwrap();
+        .execute(&pool)
+        .await
+        .unwrap();
     sqlx::query("INSERT INTO t VALUES (1,1,'a'),(1,2,'b'),(1,3,'c'),(2,4,'a')")
-        .execute(&pool).await.unwrap();
+        .execute(&pool)
+        .await
+        .unwrap();
 
     let n = TenantScope::new(1_i64)
         .select("t")

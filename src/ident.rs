@@ -33,7 +33,17 @@ mod tests {
 
     #[test]
     fn rejects_dangerous_identifiers() {
-        for bad in ["", "1abc", "a-b", "a b", "a;b", "a'b", "jobs; DROP TABLE x", "a.b", "*"] {
+        for bad in [
+            "",
+            "1abc",
+            "a-b",
+            "a b",
+            "a;b",
+            "a'b",
+            "jobs; DROP TABLE x",
+            "a.b",
+            "*",
+        ] {
             assert!(validate_ident(bad).is_err(), "should reject {bad:?}");
         }
     }

@@ -134,13 +134,13 @@ compile_error!(
     "tenant-scope requires at least one backend feature: `sqlite`, `postgres`, or `mysql`."
 );
 
+mod builder;
 mod error;
 mod ident;
 mod order;
 mod predicate;
 mod scope;
 mod value;
-mod builder;
 
 pub use error::TenantScopeError;
 pub use order::Order;

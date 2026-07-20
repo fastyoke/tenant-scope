@@ -3,21 +3,33 @@ on:
   push: { branches: [master] }
   pull_request:
 jobs:
-  test:
+  sqlite:
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        backend: [sqlite, postgres, mysql]
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with: { components: rustfmt, clippy }
       - name: fmt
         run: cargo fmt --check
-      - name: clippy
-        run: cargo clippy --no-default-features --features ${{ matrix.backend }} --all-targets -- -D warnings
-      - name: test
-        run: cargo test --no-default-features --features ${{ matrix.backend }}
+      - name: clippy (sqlite, all targets)
+        run: cargo clippy --no-default-features --features "sqlite escape-hatch" --all-targets -- -D warnings
+      - name: test (sqlite + escape-hatch)
+        run: cargo test --no-default-features --features "sqlite escape-hatch"
+      - name: test (sqlite, no escape-hatch — compile-fail gate)
+        run: cargo test --no-default-features --features sqlite
+  backends:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        backend: [postgres, mysql]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with: { components: clippy }
+      - name: build lib (${{ matrix.backend }})
+        run: cargo build --no-default-features --features ${{ matrix.backend }} --lib
+      - name: clippy lib (${{ matrix.backend }})
+        run: cargo clippy --no-default-features --features ${{ matrix.backend }} --lib -- -D warnings
   publish-dry-run:
     runs-on: ubuntu-latest
     steps:

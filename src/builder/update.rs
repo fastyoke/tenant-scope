@@ -17,7 +17,12 @@ pub struct Update {
 
 impl Update {
     pub(crate) fn new(scope: Scope, table: String) -> Self {
-        Self { scope, table, sets: Vec::new(), filters: Vec::new() }
+        Self {
+            scope,
+            table,
+            sets: Vec::new(),
+            filters: Vec::new(),
+        }
     }
 
     /// Set a column to a new value.
@@ -120,11 +125,18 @@ mod tests {
     use sqlx::sqlite::SqlitePoolOptions;
 
     async fn seeded() -> sqlx::SqlitePool {
-        let p = SqlitePoolOptions::new().connect("sqlite::memory:").await.unwrap();
+        let p = SqlitePoolOptions::new()
+            .connect("sqlite::memory:")
+            .await
+            .unwrap();
         sqlx::query("CREATE TABLE jobs (tenant_id INTEGER, id INTEGER, state TEXT)")
-            .execute(&p).await.unwrap();
+            .execute(&p)
+            .await
+            .unwrap();
         sqlx::query("INSERT INTO jobs VALUES (1,10,'open'),(2,10,'open')")
-            .execute(&p).await.unwrap();
+            .execute(&p)
+            .await
+            .unwrap();
         p
     }
 
@@ -136,7 +148,10 @@ mod tests {
             .filter(col("id").eq(10_i64))
             .lower::<sqlx::Sqlite>()
             .unwrap();
-        assert_eq!(sql, "UPDATE jobs SET state = ? WHERE tenant_id = ? AND id = ?");
+        assert_eq!(
+            sql,
+            "UPDATE jobs SET state = ? WHERE tenant_id = ? AND id = ?"
+        );
     }
 
     #[tokio::test]
@@ -151,9 +166,13 @@ mod tests {
             .unwrap();
 
         let t1: String = sqlx::query_scalar("SELECT state FROM jobs WHERE tenant_id=1")
-            .fetch_one(&p).await.unwrap();
+            .fetch_one(&p)
+            .await
+            .unwrap();
         let t2: String = sqlx::query_scalar("SELECT state FROM jobs WHERE tenant_id=2")
-            .fetch_one(&p).await.unwrap();
+            .fetch_one(&p)
+            .await
+            .unwrap();
         assert_eq!(t1, "closed");
         assert_eq!(t2, "open"); // untouched
     }
@@ -161,7 +180,10 @@ mod tests {
     #[tokio::test]
     async fn update_with_no_set_is_rejected() {
         let p = seeded().await;
-        let err = TenantScope::new(1_i64).update("jobs").execute::<sqlx::Sqlite>(&p).await;
+        let err = TenantScope::new(1_i64)
+            .update("jobs")
+            .execute::<sqlx::Sqlite>(&p)
+            .await;
         assert!(matches!(err, Err(crate::TenantScopeError::NoColumns)));
     }
 
@@ -173,6 +195,9 @@ mod tests {
             .set("tenant_id", 2_i64)
             .execute::<sqlx::Sqlite>(&p)
             .await;
-        assert!(matches!(err, Err(crate::TenantScopeError::ReservedTenantColumn(_))));
+        assert!(matches!(
+            err,
+            Err(crate::TenantScopeError::ReservedTenantColumn(_))
+        ));
     }
 }

@@ -128,8 +128,11 @@ impl Select {
         push_where(&mut qb, &mut binds, &self.scope, &self.filters)?;
         if !self.order.is_empty() {
             qb.push(" ORDER BY ");
-            let rendered: Vec<String> =
-                self.order.iter().map(|(c, d)| format!("{c} {}", d.as_sql())).collect();
+            let rendered: Vec<String> = self
+                .order
+                .iter()
+                .map(|(c, d)| format!("{c} {}", d.as_sql()))
+                .collect();
             qb.push(rendered.join(", "));
         }
         if let Some(n) = self.limit {
@@ -319,12 +322,20 @@ where
 {
     use crate::predicate::{Op, Predicate as P};
     match pred {
-        P::Leaf { column, op, operands } => {
+        P::Leaf {
+            column,
+            op,
+            operands,
+        } => {
             validate_ident(column)?;
             qb.push(column);
             match op {
-                Op::IsNull => { qb.push(" IS NULL"); }
-                Op::IsNotNull => { qb.push(" IS NOT NULL"); }
+                Op::IsNull => {
+                    qb.push(" IS NULL");
+                }
+                Op::IsNotNull => {
+                    qb.push(" IS NOT NULL");
+                }
                 Op::In => {
                     if operands.is_empty() {
                         return Err(TenantScopeError::EmptyInList);
@@ -368,14 +379,24 @@ mod tests {
 
     #[tokio::test]
     async fn scoped_select_returns_only_matching_tenant() {
-        let pool = SqlitePoolOptions::new().connect("sqlite::memory:").await.unwrap();
+        let pool = SqlitePoolOptions::new()
+            .connect("sqlite::memory:")
+            .await
+            .unwrap();
         sqlx::query("CREATE TABLE jobs (tenant_id INTEGER, id INTEGER, state TEXT)")
-            .execute(&pool).await.unwrap();
+            .execute(&pool)
+            .await
+            .unwrap();
         sqlx::query("INSERT INTO jobs VALUES (1, 10, 'open'), (2, 20, 'open')")
-            .execute(&pool).await.unwrap();
+            .execute(&pool)
+            .await
+            .unwrap();
 
         #[derive(sqlx::FromRow, Debug, PartialEq)]
-        struct Job { id: i64, state: String }
+        struct Job {
+            id: i64,
+            state: String,
+        }
 
         let rows: Vec<Job> = TenantScope::new(1_i64)
             .select("jobs")
@@ -385,18 +406,35 @@ mod tests {
             .await
             .unwrap();
 
-        assert_eq!(rows, vec![Job { id: 10, state: "open".into() }]);
+        assert_eq!(
+            rows,
+            vec![Job {
+                id: 10,
+                state: "open".into()
+            }]
+        );
     }
 
     #[tokio::test]
     async fn count_is_scoped() {
-        let pool = SqlitePoolOptions::new().connect("sqlite::memory:").await.unwrap();
+        let pool = SqlitePoolOptions::new()
+            .connect("sqlite::memory:")
+            .await
+            .unwrap();
         sqlx::query("CREATE TABLE jobs (tenant_id INTEGER, id INTEGER)")
-            .execute(&pool).await.unwrap();
+            .execute(&pool)
+            .await
+            .unwrap();
         sqlx::query("INSERT INTO jobs VALUES (1,1),(1,2),(2,3)")
-            .execute(&pool).await.unwrap();
+            .execute(&pool)
+            .await
+            .unwrap();
 
-        let n = TenantScope::new(1_i64).select("jobs").count::<sqlx::Sqlite>(&pool).await.unwrap();
+        let n = TenantScope::new(1_i64)
+            .select("jobs")
+            .count::<sqlx::Sqlite>(&pool)
+            .await
+            .unwrap();
         assert_eq!(n, 2);
     }
 
@@ -408,7 +446,10 @@ mod tests {
             .filter(col("state").eq("open"))
             .lower::<sqlx::Sqlite>()
             .unwrap();
-        assert_eq!(sql, "SELECT id, state FROM jobs WHERE tenant_id = ? AND state = ?");
+        assert_eq!(
+            sql,
+            "SELECT id, state FROM jobs WHERE tenant_id = ? AND state = ?"
+        );
     }
 
     #[cfg(feature = "escape-hatch")]
@@ -425,14 +466,23 @@ mod tests {
 
     #[tokio::test]
     async fn invalid_table_is_rejected() {
-        let pool = SqlitePoolOptions::new().connect("sqlite::memory:").await.unwrap();
+        let pool = SqlitePoolOptions::new()
+            .connect("sqlite::memory:")
+            .await
+            .unwrap();
         #[derive(sqlx::FromRow)]
-        struct Rec { #[allow(dead_code)] id: i64 }
+        struct Rec {
+            #[allow(dead_code)]
+            id: i64,
+        }
         let err = TenantScope::new(1_i64)
             .select("jobs; DROP TABLE jobs")
             .columns(["id"])
             .fetch_all::<sqlx::Sqlite, Rec>(&pool)
             .await;
-        assert!(matches!(err, Err(crate::TenantScopeError::InvalidIdentifier(_))));
+        assert!(matches!(
+            err,
+            Err(crate::TenantScopeError::InvalidIdentifier(_))
+        ));
     }
 }

@@ -16,7 +16,11 @@ pub struct Delete {
 
 impl Delete {
     pub(crate) fn new(scope: Scope, table: String) -> Self {
-        Self { scope, table, filters: Vec::new() }
+        Self {
+            scope,
+            table,
+            filters: Vec::new(),
+        }
     }
 
     /// Add a predicate. Repeated calls AND together.
@@ -85,11 +89,18 @@ mod tests {
     use sqlx::sqlite::SqlitePoolOptions;
 
     async fn seeded() -> sqlx::SqlitePool {
-        let p = SqlitePoolOptions::new().connect("sqlite::memory:").await.unwrap();
+        let p = SqlitePoolOptions::new()
+            .connect("sqlite::memory:")
+            .await
+            .unwrap();
         sqlx::query("CREATE TABLE jobs (tenant_id INTEGER, id INTEGER)")
-            .execute(&p).await.unwrap();
+            .execute(&p)
+            .await
+            .unwrap();
         sqlx::query("INSERT INTO jobs VALUES (1,10),(2,10)")
-            .execute(&p).await.unwrap();
+            .execute(&p)
+            .await
+            .unwrap();
         p
     }
 
@@ -114,11 +125,15 @@ mod tests {
             .unwrap();
 
         let remaining: i64 = sqlx::query_scalar("SELECT COUNT(*) FROM jobs")
-            .fetch_one(&p).await.unwrap();
+            .fetch_one(&p)
+            .await
+            .unwrap();
         assert_eq!(remaining, 1); // tenant 2's row survives
 
         let survivor_tenant: i64 = sqlx::query_scalar("SELECT tenant_id FROM jobs")
-            .fetch_one(&p).await.unwrap();
+            .fetch_one(&p)
+            .await
+            .unwrap();
         assert_eq!(survivor_tenant, 2);
     }
 }

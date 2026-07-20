@@ -18,11 +18,25 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     let scope = TenantScope::new(42_i64);
 
-    scope.insert("jobs").set("id", 1_i64).set("state", "open").execute::<sqlx::Sqlite>(&pool).await?;
-    scope.insert("jobs").set("id", 2_i64).set("state", "open").execute::<sqlx::Sqlite>(&pool).await?;
+    scope
+        .insert("jobs")
+        .set("id", 1_i64)
+        .set("state", "open")
+        .execute::<sqlx::Sqlite>(&pool)
+        .await?;
+    scope
+        .insert("jobs")
+        .set("id", 2_i64)
+        .set("state", "open")
+        .execute::<sqlx::Sqlite>(&pool)
+        .await?;
 
-    scope.update("jobs").set("state", "closed").filter(col("id").eq(1_i64))
-        .execute::<sqlx::Sqlite>(&pool).await?;
+    scope
+        .update("jobs")
+        .set("state", "closed")
+        .filter(col("id").eq(1_i64))
+        .execute::<sqlx::Sqlite>(&pool)
+        .await?;
 
     let jobs: Vec<Job> = scope
         .select("jobs")

@@ -186,7 +186,10 @@ mod tests {
         assert!(matches!(SqlValue::from(true), SqlValue::Bool(true)));
         assert!(matches!(SqlValue::from(1.5_f64), SqlValue::Float(_)));
         assert!(matches!(SqlValue::from("hi"), SqlValue::Text(_)));
-        assert!(matches!(SqlValue::from(String::from("hi")), SqlValue::Text(_)));
+        assert!(matches!(
+            SqlValue::from(String::from("hi")),
+            SqlValue::Text(_)
+        ));
         assert!(matches!(SqlValue::from(vec![1_u8, 2]), SqlValue::Bytes(_)));
         assert!(matches!(SqlValue::from(None::<i64>), SqlValue::Null));
         assert!(matches!(SqlValue::from(Some(3_i64)), SqlValue::Int(3)));
@@ -212,8 +215,7 @@ mod tests {
             SqlValue::Bytes(vec![9, 9]),
             SqlValue::Null,
         ] {
-            let mut qb: sqlx::QueryBuilder<sqlx::Sqlite> =
-                sqlx::QueryBuilder::new("SELECT ");
+            let mut qb: sqlx::QueryBuilder<sqlx::Sqlite> = sqlx::QueryBuilder::new("SELECT ");
             push_value(&mut qb, v);
             qb.push(" AS c");
             let row = qb.build().fetch_one(&pool).await.unwrap();
