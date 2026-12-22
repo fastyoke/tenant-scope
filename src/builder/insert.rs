@@ -149,7 +149,9 @@ impl Insert {
             }
             for col in &data_cols {
                 let Some((_, v)) = row.iter().find(|(c, _)| c.as_str() == *col) else {
-                    return Err(TenantScopeError::InconsistentBatchColumns((*col).to_string()));
+                    return Err(TenantScopeError::InconsistentBatchColumns(
+                        (*col).to_string(),
+                    ));
                 };
                 if !first {
                     qb.push(", ");
@@ -294,7 +296,10 @@ mod tests {
             .set("id", 1_i64)
             .execute::<sqlx::Sqlite>(&p)
             .await;
-        assert!(matches!(err, Err(crate::TenantScopeError::ReservedTenantColumn(_))));
+        assert!(matches!(
+            err,
+            Err(crate::TenantScopeError::ReservedTenantColumn(_))
+        ));
     }
 
     #[tokio::test]
@@ -305,7 +310,10 @@ mod tests {
             .set("state", "x")
             .execute::<sqlx::Sqlite>(&p)
             .await;
-        assert!(matches!(err, Err(crate::TenantScopeError::InvalidIdentifier(_))));
+        assert!(matches!(
+            err,
+            Err(crate::TenantScopeError::InvalidIdentifier(_))
+        ));
     }
 
     #[tokio::test]
@@ -323,9 +331,13 @@ mod tests {
             .await
             .unwrap();
         let s1: String = sqlx::query_scalar("SELECT state FROM jobs WHERE id=1 AND tenant_id=7")
-            .fetch_one(&p).await.unwrap();
+            .fetch_one(&p)
+            .await
+            .unwrap();
         let s2: String = sqlx::query_scalar("SELECT state FROM jobs WHERE id=2 AND tenant_id=7")
-            .fetch_one(&p).await.unwrap();
+            .fetch_one(&p)
+            .await
+            .unwrap();
         assert_eq!(s1, "open");
         assert_eq!(s2, "shut");
     }
@@ -341,6 +353,9 @@ mod tests {
             ])
             .execute::<sqlx::Sqlite>(&p)
             .await;
-        assert!(matches!(err, Err(crate::TenantScopeError::InconsistentBatchColumns(_))));
+        assert!(matches!(
+            err,
+            Err(crate::TenantScopeError::InconsistentBatchColumns(_))
+        ));
     }
 }
