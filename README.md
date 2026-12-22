@@ -167,4 +167,9 @@ sqlx for those.
 
 ## License
 
-MIT
+Licensed under either of
+
+- Apache License, Version 2.0 ([LICENSE-APACHE](https://github.com/fastyoke/tenant-scope/blob/master/LICENSE-APACHE))
+- MIT license ([LICENSE-MIT](https://github.com/fastyoke/tenant-scope/blob/master/LICENSE-MIT))
+
+at your option.
