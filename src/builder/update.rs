@@ -63,7 +63,11 @@ impl Update {
 
         match &self.scope {
             Scope::Scoped { column, .. } => {
-                if self.sets.iter().any(|(c, _)| c.eq_ignore_ascii_case(column)) {
+                if self
+                    .sets
+                    .iter()
+                    .any(|(c, _)| c.eq_ignore_ascii_case(column))
+                {
                     return Err(TenantScopeError::ReservedTenantColumn(column.clone()));
                 }
             }
