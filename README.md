@@ -173,3 +173,6 @@ Licensed under either of
 - MIT license ([LICENSE-MIT](https://github.com/fastyoke/tenant-scope/blob/master/LICENSE-MIT))
 
 at your option.
+
+If you pass it on under the Apache License, keep the text of
+[NOTICE.md](https://github.com/fastyoke/tenant-scope/blob/master/NOTICE.md) with it, as section 4 of that license asks.
