@@ -167,4 +167,10 @@ sqlx for those.
 
 ## License
 
-MIT
+[Apache License, Version 2.0](https://github.com/fastyoke/tenant-scope/blob/master/LICENSE), © 2026 FastYoke, Inc.
+
+If you pass this crate on, or something built from it, section 4 of the license
+asks you to keep our copyright notices and the text of
+[NOTICE.md](https://github.com/fastyoke/tenant-scope/blob/master/NOTICE.md), and to say which files you changed.
+
+Version 0.1.0 was released under the MIT license and stays under it.
