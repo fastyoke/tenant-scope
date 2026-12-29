@@ -30,7 +30,7 @@ constructor.
 ## Install
 
 ```toml
-tenant-scope = { version = "0.1", features = ["sqlite"] }
+tenant-scope = { version = "0.2", features = ["sqlite"] }
 ```
 
 ## Quick start
